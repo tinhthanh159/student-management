@@ -24,7 +24,7 @@ class StoreStudentRequest extends FormRequest
             'name' => 'required|string|max:255',
             'email' => 'nullable|email:rfc,dns|max:255|unique:students,email',
             'student_code' => 'nullable|string|max:50|unique:students,student_code',
-            'class' => 'nullable|string|max:100',
+            'class_id' => 'required|exists:classes,id',
             'date_of_birth' => 'nullable|date|before:today',
             'gender' => 'nullable|in:male,female,other',
             'mobile' => 'required|string|max:20|regex:/^[0-9+\-\s()]{8,20}$/',
@@ -33,7 +33,7 @@ class StoreStudentRequest extends FormRequest
             'emergency_contact' => 'nullable|string|max:1000',
 
             // Academic Information
-            'major' => 'nullable|string|max:150',
+            'major_id' => 'nullable|exists:majors,id',
             'semester' => 'nullable|integer|min:1|max:20',
             'gpa' => 'nullable|numeric|min:0|max:4',
             'status' => 'nullable|in:active,inactive,graduated,suspended',

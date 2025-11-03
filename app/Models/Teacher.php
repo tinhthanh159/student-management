@@ -10,7 +10,15 @@ class Teacher extends Model
     use HasFactory;
 
     protected $fillable = [
-        'name', 'email', 'teacher_code', 'phone', 'department', 'qualification', 'nationality', 'class_assigned', 'status'
+        'name',
+        'email',
+        'teacher_code',
+        'phone',
+        'department_id',
+        'qualification',
+        'nationality',
+        'class_id',
+        'status'
     ];
 
     protected $casts = [
@@ -110,15 +118,21 @@ class Teacher extends Model
     /**
      * Scope để tìm kiếm giáo viên theo tên, email, hoặc mã giáo viên
      */
-    public function scopeSearch($query, $term)
+   public function scopeSearch($query, $term)
     {
         return $query->where(function ($q) use ($term) {
             $q->where('name', 'like', "%{$term}%")
               ->orWhere('email', 'like', "%{$term}%")
-              ->orWhere('teacher_code', 'like', "%{$term}%")
-              ->orWhere('department', 'like', "%{$term}%");
+              ->orWhere('teacher_code', 'like', "%{$term}%");
         });
     }
+    public function department()
+    {
+        return $this->belongsTo(\App\Models\Department::class);
+    }
+
+    public function classRoom()
+    {
+        return $this->belongsTo(\App\Models\ClassModel::class, 'class_id');
+    }
 }
-
-

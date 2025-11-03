@@ -10,7 +10,13 @@ class Course extends Model
     use HasFactory;
 
     protected $fillable = [
-        'name', 'code', 'description', 'credits', 'status'
+        'name',
+        'code',
+        'description',
+        'credits',
+        'status',
+        'teacher_id',
+        'major_id',
     ];
 
     protected $casts = [
@@ -28,10 +34,18 @@ class Course extends Model
     {
         return $query->where(function ($q) use ($term) {
             $q->where('name', 'like', "%{$term}%")
-              ->orWhere('code', 'like', "%{$term}%")
-              ->orWhere('description', 'like', "%{$term}%");
+                ->orWhere('code', 'like', "%{$term}%")
+                ->orWhere('description', 'like', "%{$term}%");
         });
     }
+    public function scopeByMajor($query, $majorId)
+    {
+        if ($majorId) {
+            return $query->where('major_id', $majorId);
+        }
+        return $query;
+    }
+
 
     // ========================================
     // RELATIONSHIPS - Các mối quan hệ dữ liệu
@@ -55,15 +69,6 @@ class Course extends Model
         return $this->hasMany(Attendance::class);
     }
 
-    /**
-     * Một môn học thuộc về một giáo viên
-     * Relationship: Many-to-One
-     * Note: Đã có teacher_id trong bảng courses
-     */
-    public function teacher()
-    {
-        return $this->belongsTo(Teacher::class);
-    }
 
     /**
      * Lấy danh sách sinh viên đã đăng ký môn học này
@@ -72,8 +77,8 @@ class Course extends Model
     public function students()
     {
         return $this->belongsToMany(Student::class, 'grades')
-                    ->withPivot(['midterm_score', 'final_score', 'total_score', 'grade', 'status', 'notes'])
-                    ->withTimestamps();
+            ->withPivot(['midterm_score', 'final_score', 'total_score', 'grade', 'status', 'notes'])
+            ->withTimestamps();
     }
 
     /**
@@ -83,8 +88,16 @@ class Course extends Model
     public function enrolledStudents()
     {
         return $this->belongsToMany(Student::class, 'attendances')
-                    ->withPivot(['attendance_date', 'status', 'notes'])
-                    ->withTimestamps();
+            ->withPivot(['attendance_date', 'status', 'notes'])
+            ->withTimestamps();
+    }
+    public function major()
+    {
+        return $this->belongsTo(Major::class);
+    }
+
+    public function teacher()
+    {
+        return $this->belongsTo(Teacher::class);
     }
 }
-

@@ -10,210 +10,153 @@ class Grade extends Model
     use HasFactory;
 
     protected $fillable = [
-        'student_id', 'course_id', 'midterm_score', 'final_score', 'total_score', 'grade', 'status', 'notes'
+        'student_id',
+        'course_id',
+        'midterm_score',
+        'final_score',
+        'total_score',
+        'grade',
+        'gpa_4', // <-- thêm gpa_4 vào fillable
+        'status',
+        'notes',
     ];
 
     protected $casts = [
         'midterm_score' => 'decimal:2',
-        'final_score' => 'decimal:2',
-        'total_score' => 'decimal:2',
-        'student_id' => 'integer',
-        'course_id' => 'integer',
-        'created_at' => 'datetime',
-        'updated_at' => 'datetime',
+        'final_score'   => 'decimal:2',
+        'total_score'   => 'decimal:2',
+        'gpa_4'         => 'decimal:2',   // <-- cast gpa_4
+        'student_id'    => 'integer',
+        'course_id'     => 'integer',
+        'created_at'    => 'datetime',
+        'updated_at'    => 'datetime',
     ];
 
+    /* ---------------- RELATIONS ---------------- */
     public function student()
     {
         return $this->belongsTo(Student::class);
     }
-
     public function course()
     {
         return $this->belongsTo(Course::class);
     }
 
-    // Tự động tính điểm tổng kết và xếp loại
-    public function calculateTotalGrade()
+    /* ---------------- LOGIC ---------------- */
+    /**
+     * Tính total_score, grade (A–F), status, gpa_4 (0.00–4.00).
+     * - total = 40% giữa kỳ + 60% cuối kỳ
+     * - Quy đổi:
+     *   A = 4.00, B = 3.00, C = 2.00, D = 1.00, F = 0.00
+     */
+    public function calculateTotalGrade(): void
     {
         if ($this->midterm_score !== null && $this->final_score !== null) {
-            $this->total_score = ($this->midterm_score * 0.4) + ($this->final_score * 0.6);
-            
-            // Xếp loại
-            if ($this->total_score >= 8.5) $this->grade = 'A';
-            elseif ($this->total_score >= 7.0) $this->grade = 'B';
-            elseif ($this->total_score >= 5.5) $this->grade = 'C';
-            elseif ($this->total_score >= 4.0) $this->grade = 'D';
-            else $this->grade = 'F';
-            
-            // Trạng thái
-            $this->status = $this->total_score >= 4.0 ? 'passed' : 'failed';
+            $this->total_score = round($this->midterm_score * 0.4 + $this->final_score * 0.6, 2);
+
+            if ($this->total_score >= 8.5)      $this->grade = 'A';
+            elseif ($this->total_score >= 7.0)  $this->grade = 'B';
+            elseif ($this->total_score >= 5.5)  $this->grade = 'C';
+            elseif ($this->total_score >= 4.0)  $this->grade = 'D';
+            else                                 $this->grade = 'F';
+
+            $this->gpa_4 = match ($this->grade) {
+                'A' => 4.00,
+                'B' => 3.00,
+                'C' => 2.00,
+                'D' => 1.00,
+                default => 0.00,
+            };
+
+            $this->status = $this->grade === 'F' ? 'failed' : 'passed';
         }
     }
 
-    public function scopeByStudent($query, $studentId)
+    /**
+     * Đảm bảo mỗi lần lưu đều có gpa_4 đồng bộ với grade/total_score.
+     */
+    protected static function booted(): void
     {
-        return $query->where('student_id', $studentId);
+        static::saving(function (Grade $grade) {
+            // Nếu controller đã gọi calculateTotalGrade() thì sẽ giữ nguyên.
+            // Nếu chưa gọi, mình sẽ tự tính ở đây.
+            if ($grade->midterm_score !== null && $grade->final_score !== null) {
+                $grade->calculateTotalGrade();
+            } elseif ($grade->grade) {
+                // Trường hợp chỉ có grade, vẫn suy ra gpa_4
+                $grade->gpa_4 = match ($grade->grade) {
+                    'A' => 4.00,
+                    'B' => 3.00,
+                    'C' => 2.00,
+                    'D' => 1.00,
+                    default => 0.00,
+                };
+            }
+        });
     }
 
-    public function scopeByCourse($query, $courseId)
+    /* ---------------- SCOPES ---------------- */
+    public function scopeByStudent($q, $studentId)
     {
-        return $query->where('course_id', $courseId);
+        return $q->where('student_id', $studentId);
+    }
+    public function scopeByCourse($q, $courseId)
+    {
+        return $q->where('course_id', $courseId);
+    }
+    public function scopeByGrade($q, $grade)
+    {
+        return $q->where('grade', $grade);
+    }
+    public function scopeByStatus($q, $status)
+    {
+        return $q->where('status', $status);
+    }
+    public function scopePassed($q)
+    {
+        return $q->where('status', 'passed');
+    }
+    public function scopeFailed($q)
+    {
+        return $q->where('status', 'failed');
+    }
+    public function scopeByScoreRange($q, $min, $max)
+    {
+        return $q->whereBetween('total_score', [$min, $max]);
+    }
+    public function scopeHighGrades($q)
+    {
+        return $q->whereIn('grade', ['A', 'B']);
+    }
+    public function scopeLowGrades($q)
+    {
+        return $q->whereIn('grade', ['D', 'F']);
     }
 
-    // ========================================
-    // RELATIONSHIPS - Các mối quan hệ dữ liệu
-    // ========================================
-
-    /**
-     * Một điểm số thuộc về một sinh viên
-     * Relationship: Many-to-One
-     * Note: Đã có sẵn, chỉ thêm comment
-     */
-    // public function student() - Đã có sẵn
-
-    /**
-     * Một điểm số thuộc về một môn học
-     * Relationship: Many-to-One
-     * Note: Đã có sẵn, chỉ thêm comment
-     */
-    // public function course() - Đã có sẵn
-
-    /**
-     * Lấy thông tin giáo viên dạy môn học này
-     * Relationship: Has One Through (thông qua course)
-     * Note: Đã có teacher_id trong bảng courses
-     */
-    public function teacher()
+    /* ---------------- ACCESSORS (hiển thị) ---------------- */
+    public function getGpa4TextAttribute(): string
     {
-        return $this->hasOneThrough(
-            Teacher::class,
-            Course::class,
-            'id', // Foreign key on courses table
-            'id', // Foreign key on teachers table
-            'course_id', // Local key on grades table
-            'teacher_id' // Local key on courses table
-        );
+        // Ví dụ hiển thị “3.00 (B)”
+        if ($this->gpa_4 === null) return '—';
+        $gpa = number_format((float)$this->gpa_4, 2);
+        return $this->grade ? "{$gpa} ({$this->grade})" : $gpa;
     }
 
-    /**
-     * Lấy thông tin khoa của môn học này
-     * Relationship: Has One Through (thông qua course và teacher)
-     * Note: Đã có teacher_id trong bảng courses
-     */
-    public function department()
+    public function getGradeColorAttribute(): string
     {
-        return $this->hasOneThrough(
-            Department::class,
-            Teacher::class,
-            'id', // Foreign key on teachers table
-            'name', // Foreign key on departments table
-            'course_id', // Local key on grades table
-            'department' // Local key on teachers table
-        );
-    }
-
-    /**
-     * Lấy thông tin lớp học của sinh viên
-     * Relationship: Has One Through (thông qua student)
-     */
-    public function classModel()
-    {
-        return $this->hasOneThrough(
-            ClassModel::class,
-            Student::class,
-            'id', // Foreign key on students table
-            'name', // Foreign key on classes table
-            'student_id', // Local key on grades table
-            'class' // Local key on students table
-        );
-    }
-
-    // ========================================
-    // SCOPE METHODS - Các phương thức truy vấn
-    // ========================================
-
-    /**
-     * Scope để lọc điểm theo xếp loại
-     */
-    public function scopeByGrade($query, $grade)
-    {
-        return $query->where('grade', $grade);
-    }
-
-    /**
-     * Scope để lọc điểm theo trạng thái
-     */
-    public function scopeByStatus($query, $status)
-    {
-        return $query->where('status', $status);
-    }
-
-    /**
-     * Scope để lọc điểm đậu
-     */
-    public function scopePassed($query)
-    {
-        return $query->where('status', 'passed');
-    }
-
-    /**
-     * Scope để lọc điểm rớt
-     */
-    public function scopeFailed($query)
-    {
-        return $query->where('status', 'failed');
-    }
-
-    /**
-     * Scope để lọc điểm theo khoảng điểm
-     */
-    public function scopeByScoreRange($query, $min, $max)
-    {
-        return $query->whereBetween('total_score', [$min, $max]);
-    }
-
-    /**
-     * Scope để lọc điểm cao (A, B)
-     */
-    public function scopeHighGrades($query)
-    {
-        return $query->whereIn('grade', ['A', 'B']);
-    }
-
-    /**
-     * Scope để lọc điểm thấp (D, F)
-     */
-    public function scopeLowGrades($query)
-    {
-        return $query->whereIn('grade', ['D', 'F']);
-    }
-
-    // ========================================
-    // ACCESSOR METHODS - Các phương thức truy cập
-    // ========================================
-
-    /**
-     * Lấy màu sắc cho xếp loại điểm
-     */
-    public function getGradeColorAttribute()
-    {
-        return match($this->grade) {
-            'A' => 'success', // Xanh lá
-            'B' => 'info',    // Xanh dương
-            'C' => 'warning', // Vàng
-            'D' => 'orange',  // Cam
-            'F' => 'danger',  // Đỏ
+        return match ($this->grade) {
+            'A' => 'success',
+            'B' => 'info',
+            'C' => 'warning',
+            'D' => 'secondary',
+            'F' => 'danger',
             default => 'secondary'
         };
     }
 
-    /**
-     * Lấy text hiển thị cho xếp loại
-     */
-    public function getGradeTextAttribute()
+    public function getGradeTextAttribute(): string
     {
-        return match($this->grade) {
+        return match ($this->grade) {
             'A' => 'Xuất sắc',
             'B' => 'Giỏi',
             'C' => 'Khá',
@@ -223,31 +166,21 @@ class Grade extends Model
         };
     }
 
-    /**
-     * Lấy text hiển thị cho trạng thái
-     */
-    public function getStatusTextAttribute()
+    public function getStatusTextAttribute(): string
     {
-        return match($this->status) {
-            'passed' => 'Đậu',
-            'failed' => 'Rớt',
+        return match ($this->status) {
+            'passed'     => 'Đậu',
+            'failed'     => 'Rớt',
             'incomplete' => 'Chưa hoàn thành',
-            default => 'Không xác định'
+            default      => 'Không xác định'
         };
     }
 
-    /**
-     * Kiểm tra xem điểm có đậu không
-     */
-    public function getIsPassedAttribute()
+    public function getIsPassedAttribute(): bool
     {
         return $this->status === 'passed';
     }
-
-    /**
-     * Kiểm tra xem điểm có rớt không
-     */
-    public function getIsFailedAttribute()
+    public function getIsFailedAttribute(): bool
     {
         return $this->status === 'failed';
     }

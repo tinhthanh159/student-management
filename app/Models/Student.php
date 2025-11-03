@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 class Student extends Model
 {
     use HasFactory;
-    
+
     protected $table = 'students';
     protected $primaryKey = 'id';
 
@@ -23,7 +23,7 @@ class Student extends Model
     public const GENDER_MALE = 'male';
     public const GENDER_FEMALE = 'female';
     public const GENDER_OTHER = 'other';
-    
+
     /**
      * The attributes that are mass assignable.
      */
@@ -32,25 +32,25 @@ class Student extends Model
         'name',
         'email',
         'student_code',
-        'class',
+        'class_id',
         'date_of_birth',
         'gender',
         'mobile',
         'phone',
         'address',
         'emergency_contact',
-        
+
         // Academic Information
-        'major',
+        'major_id',
         'semester',
         'gpa',
         'status',
-        
+
         // Personal Information
         'nationality',
         'religion',
         'medical_conditions',
-        
+
         // Family Information
         'father_name',
         'father_phone',
@@ -58,7 +58,7 @@ class Student extends Model
         'mother_name',
         'mother_phone',
         'mother_occupation',
-        
+
         // Academic History
         'enrollment_date',
         'previous_school',
@@ -90,7 +90,7 @@ class Student extends Model
     protected function fullNameWithCode(): Attribute
     {
         return Attribute::make(
-            get: fn () => $this->name . ' (' . $this->student_code . ')',
+            get: fn() => $this->name . ' (' . $this->student_code . ')',
         );
     }
 
@@ -100,7 +100,7 @@ class Student extends Model
     protected function age(): Attribute
     {
         return Attribute::make(
-            get: fn () => $this->date_of_birth ? $this->date_of_birth->age : null,
+            get: fn() => $this->date_of_birth ? $this->date_of_birth->age : null,
         );
     }
 
@@ -109,7 +109,7 @@ class Student extends Model
      */
     public function getStatusBadgeColorAttribute(): string
     {
-        return match($this->status) {
+        return match ($this->status) {
             self::STATUS_ACTIVE => 'success',
             self::STATUS_INACTIVE => 'secondary',
             self::STATUS_GRADUATED => 'primary',
@@ -123,7 +123,7 @@ class Student extends Model
      */
     public function getGenderDisplayAttribute(): string
     {
-        return match($this->gender) {
+        return match ($this->gender) {
             self::GENDER_MALE => 'Nam',
             self::GENDER_FEMALE => 'Nữ',
             self::GENDER_OTHER => 'Khác',
@@ -146,9 +146,9 @@ class Student extends Model
     {
         return $query->where(function ($q) use ($term) {
             $q->where('name', 'like', "%{$term}%")
-              ->orWhere('email', 'like', "%{$term}%")
-              ->orWhere('student_code', 'like', "%{$term}%")
-              ->orWhere('mobile', 'like', "%{$term}%");
+                ->orWhere('email', 'like', "%{$term}%")
+                ->orWhere('student_code', 'like', "%{$term}%")
+                ->orWhere('mobile', 'like', "%{$term}%");
         });
     }
 
@@ -211,8 +211,26 @@ class Student extends Model
      * Một sinh viên thuộc về một lớp học
      * Relationship: Many-to-One
      */
-    public function classModel()
+    // public function classModel()
+    // {
+    //     return $this->belongsTo(ClassModel::class, 'class', 'name');
+    // }
+
+    /**
+     * Một sinh viên thuộc về một lớp học (ClassModel)
+     */
+    // app/Models/Student.php
+    public function classRoom()
     {
-        return $this->belongsTo(ClassModel::class, 'class', 'name');
+        return $this->belongsTo(\App\Models\ClassModel::class, 'class_id', 'id');
+    }
+
+
+    /**
+     * Một sinh viên thuộc về một chuyên ngành (Major)
+     */
+    public function major()
+    {
+        return $this->belongsTo(\App\Models\Major::class, 'major_id');
     }
 }

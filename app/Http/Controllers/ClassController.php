@@ -7,32 +7,46 @@ use App\Models\Department;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use App\Models\Major;
 
 class ClassController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request)
     {
-        $query = ClassModel::with('department');
-        if ($request->filled('q')) {
-            $query->search($request->string('q'));
-        }
-        if ($request->filled('status')) {
-            $query->where('status', $request->string('status'));
-        }
-        if ($request->filled('department_id')) {
-            $query->where('department_id', $request->integer('department_id'));
-        }
-        
-        $classes = $query->orderBy('name')->paginate(10)->withQueryString();
-        $departments = Department::active()->orderBy('name')->get();
-        
+        $classes = ClassModel::query()
+            ->with(['department', 'major']) // load quan hệ
+            ->withCount('students')         // đếm số sinh viên
+            ->when(
+                $request->filled('q'),
+                fn($q) =>
+                $q->where('name', 'like', '%' . $request->q . '%')
+                    ->orWhere('code', 'like', '%' . $request->q . '%')
+                    ->orWhere('teacher_id', 'like', '%' . $request->q . '%')
+            )
+            ->when(
+                $request->filled('department_id'),
+                fn($q) =>
+                $q->where('department_id', $request->department_id)
+            )
+            ->when(
+                $request->filled('status'),
+                fn($q) =>
+                $q->where('status', $request->status)
+            )
+            ->orderBy('name')
+            ->paginate(10)
+            ->withQueryString();
+
+        $departments = \App\Models\Department::orderBy('name')->get();
+
         return view('classes.index', compact('classes', 'departments'));
     }
 
     public function create(): View
     {
         $departments = Department::active()->orderBy('name')->get();
-        return view('classes.create', compact('departments'));
+        $majors = Major::orderBy('name')->get();
+        return view('classes.create', compact('departments', 'majors'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -42,6 +56,7 @@ class ClassController extends Controller
             'code' => 'required|string|max:20|unique:classes,code',
             'department_id' => 'nullable|exists:departments,id',
             'status' => 'nullable|in:active,inactive',
+            'major_id' => 'nullable|exists:majors,id',
         ]);
         ClassModel::create($validated);
         return redirect()->route('classes.index')->with('success', 'Lớp đã được tạo thành công');
@@ -50,7 +65,8 @@ class ClassController extends Controller
     public function edit(ClassModel $class): View
     {
         $departments = Department::active()->orderBy('name')->get();
-        return view('classes.edit', compact('class', 'departments'));
+        $majors = Major::orderBy('name')->get();
+        return view('classes.edit', compact('class', 'departments', 'majors'));
     }
 
     public function update(Request $request, ClassModel $class): RedirectResponse
@@ -60,6 +76,7 @@ class ClassController extends Controller
             'code' => 'required|string|max:20|unique:classes,code,' . $class->id,
             'department_id' => 'nullable|exists:departments,id',
             'status' => 'nullable|in:active,inactive',
+            'major_id' => 'nullable|exists:majors,id',
         ]);
         $class->update($validated);
         return redirect()->route('classes.index')->with('success', 'Lớp đã được cập nhật thành công');
@@ -67,6 +84,7 @@ class ClassController extends Controller
 
     public function show(ClassModel $class): View
     {
+        $class->load(['department', 'major', 'students']);
         return view('classes.show', compact('class'));
     }
 

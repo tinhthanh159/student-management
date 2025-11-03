@@ -21,18 +21,29 @@ class StudentController extends BaseController
      */
     public function index(Request $request): View
     {
-        $students = $this->studentService->getPaginatedStudents($request);
+        $students = Student::with(['classRoom', 'major'])
+            ->when($request->filled('class_id'), fn($q) => $q->where('class_id', $request->class_id))
+            ->when($request->filled('major_id'), fn($q) => $q->where('major_id', $request->major_id))
+            ->paginate(10)
+            ->withQueryString();
 
-        return view('students.index', compact('students'));
+        $classes = \App\Models\ClassModel::orderBy('name')->get();
+        $majors  = \App\Models\Major::orderBy('name')->get();
+
+        return view('students.index', compact('students', 'classes', 'majors'));
     }
+
 
     /**
      * Show the form for creating a new resource.
      */
     public function create(): View
     {
-        return view('students.create');
+        $classes = \App\Models\ClassModel::orderBy('name')->get();
+        $majors  = \App\Models\Major::orderBy('name')->get();
+        return view('students.create', compact('classes', 'majors'));
     }
+
 
     /**
      * Store a newly created resource in storage.
@@ -49,7 +60,10 @@ class StudentController extends BaseController
      */
     public function show(Student $student): View
     {
-        return view('students.show', compact('student'));
+        $student->load(['classRoom.department', 'major.department']);
+        $classes = \App\Models\ClassModel::orderBy('name')->get();
+        $majors  = \App\Models\Major::orderBy('name')->get();
+        return view('students.show', compact('student', 'classes', 'majors'));
     }
 
     /**
@@ -57,8 +71,11 @@ class StudentController extends BaseController
      */
     public function edit(Student $student): View
     {
-        return view('students.edit', compact('student'));
+        $classes = \App\Models\ClassModel::orderBy('name')->get();
+        $majors  = \App\Models\Major::orderBy('name')->get();
+        return view('students.edit', compact('student', 'classes', 'majors'));
     }
+
 
     /**
      * Update the specified resource in storage.
@@ -79,5 +96,4 @@ class StudentController extends BaseController
 
         return $this->redirectWithSuccess('students.index', 'Sinh viên đã được xóa thành công.');
     }
-
 }

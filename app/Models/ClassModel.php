@@ -10,14 +10,13 @@ class ClassModel extends Model
     use HasFactory;
 
     protected $table = 'classes';
-    
-    protected $fillable = [
-        'name', 'code', 'department_id', 'status'
-    ];
+
+    protected $fillable = ['name', 'code', 'department_id', 'major_id', 'status'];
 
     protected $casts = [
         'max_students' => 'integer',
         'department_id' => 'integer',
+        'major_id' => 'integer',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
     ];
@@ -26,11 +25,18 @@ class ClassModel extends Model
     {
         return $this->belongsTo(Department::class);
     }
+    public function major()
+    {
+        return $this->belongsTo(Major::class);
+    }
 
+    // app/Models/ClassModel.php
     public function students()
     {
-        return $this->hasMany(Student::class, 'class', 'name');
+        // đúng: FK = class_id trên bảng students, local key = id của classes
+        return $this->hasMany(\App\Models\Student::class, 'class_id', 'id');
     }
+
 
     public function courses()
     {
@@ -47,8 +53,8 @@ class ClassModel extends Model
     {
         return $query->where(function ($q) use ($term) {
             $q->where('name', 'like', "%{$term}%")
-              ->orWhere('code', 'like', "%{$term}%")
-              ->orWhere('teacher_id', 'like', "%{$term}%");
+                ->orWhere('code', 'like', "%{$term}%")
+                ->orWhere('teacher_id', 'like', "%{$term}%");
         });
     }
 }

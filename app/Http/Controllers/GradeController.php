@@ -25,7 +25,7 @@ class GradeController extends Controller
             $query->where('status', $request->string('status'));
         }
         
-        $grades = $query->orderByDesc('created_at')->paginate(15)->withQueryString();
+        $grades = $query->orderByDesc('created_at')->paginate(10)->withQueryString();
         $students = Student::active()->orderBy('name')->get();
         $courses = Course::active()->orderBy('name')->get();
         
