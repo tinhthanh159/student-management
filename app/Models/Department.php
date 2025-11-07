@@ -10,7 +10,11 @@ class Department extends Model
     use HasFactory;
 
     protected $fillable = [
-        'name', 'code', 'description', 'dean', 'status'
+        'name',
+        'code',
+        'description',
+        'dean',
+        'status'
     ];
 
     protected $casts = [
@@ -27,8 +31,8 @@ class Department extends Model
     {
         return $query->where(function ($q) use ($term) {
             $q->where('name', 'like', "%{$term}%")
-              ->orWhere('code', 'like', "%{$term}%")
-              ->orWhere('dean', 'like', "%{$term}%");
+                ->orWhere('code', 'like', "%{$term}%")
+                ->orWhere('dean', 'like', "%{$term}%");
         });
     }
 
@@ -52,7 +56,7 @@ class Department extends Model
      */
     public function teachers()
     {
-        return $this->hasMany(Teacher::class, 'department', 'name');
+        return $this->hasMany(Teacher::class, 'department_id', 'name');
     }
 
     /**

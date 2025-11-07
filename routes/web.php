@@ -95,36 +95,7 @@ Route::middleware('auth')->group(function () {
     Route::put('classes/{class}', [ClassController::class, 'update'])->name('classes.update')->middleware('permission:chinh-sua-lop');
     Route::delete('classes/{class}', [ClassController::class, 'destroy'])->name('classes.destroy')->middleware('permission:xoa-lop');
 
-    // Grade management routes
-    Route::get('grades', [GradeController::class, 'index'])->name('grades.index')->middleware('permission:view-grades');
-    Route::get('grades/create', [GradeController::class, 'create'])->name('grades.create')->middleware('permission:create-grades');
-    Route::post('grades', [GradeController::class, 'store'])->name('grades.store')->middleware('permission:create-grades');
-    Route::get('grades/{grade}', [GradeController::class, 'show'])->name('grades.show')->middleware('permission:view-grades');
-    Route::get('grades/{grade}/edit', [GradeController::class, 'edit'])->name('grades.edit')->middleware('permission:edit-grades');
-    Route::put('grades/{grade}', [GradeController::class, 'update'])->name('grades.update')->middleware('permission:edit-grades');
-    Route::delete('grades/{grade}', [GradeController::class, 'destroy'])->name('grades.destroy')->middleware('permission:delete-grades');
 
-    // Attendance management routes
-    Route::get('attendances', [AttendanceController::class, 'index'])->name('attendances.index')->middleware('permission:view-attendances');
-    Route::get('attendances/create', [AttendanceController::class, 'create'])->name('attendances.create')->middleware('permission:create-attendances');
-    Route::post('attendances', [AttendanceController::class, 'store'])->name('attendances.store')->middleware('permission:create-attendances');
-    Route::get('attendances/{attendance}', [AttendanceController::class, 'show'])->name('attendances.show')->middleware('permission:view-attendances');
-    Route::get('attendances/{attendance}/edit', [AttendanceController::class, 'edit'])->name('attendances.edit')->middleware('permission:edit-attendances');
-    Route::put('attendances/{attendance}', [AttendanceController::class, 'update'])->name('attendances.update')->middleware('permission:edit-attendances');
-    Route::delete('attendances/{attendance}', [AttendanceController::class, 'destroy'])->name('attendances.destroy')->middleware('permission:delete-attendances');
-
-    // User management routes (chỉ super_admin và admin)
-    Route::get('users', [UserController::class, 'index'])->name('users.index')->middleware('permission:view-users');
-    Route::get('users/create', [UserController::class, 'create'])->name('users.create')->middleware('permission:create-users');
-    Route::post('users', [UserController::class, 'store'])->name('users.store')->middleware('permission:create-users');
-    Route::get('users/{user}', [UserController::class, 'show'])->name('users.show')->middleware('permission:view-users');
-    Route::get('users/{user}/edit', [UserController::class, 'edit'])->name('users.edit')->middleware('permission:edit-users');
-    Route::put('users/{user}', [UserController::class, 'update'])->name('users.update')->middleware('permission:edit-users');
-    Route::delete('users/{user}', [UserController::class, 'destroy'])->name('users.destroy')->middleware('permission:delete-users');
-
-    // Role management routes (chỉ super_admin và admin)
-    Route::get('roles', [RoleController::class, 'index'])->name('roles.index')->middleware('permission:manage-permissions');
-    Route::put('roles/{user}', [RoleController::class, 'update'])->name('roles.update')->middleware('permission:manage-permissions');
 });
 
 // API Statistics route (không cần auth)

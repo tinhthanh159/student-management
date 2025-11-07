@@ -118,17 +118,17 @@ class Teacher extends Model
     /**
      * Scope để tìm kiếm giáo viên theo tên, email, hoặc mã giáo viên
      */
-   public function scopeSearch($query, $term)
+    public function scopeSearch($query, $term)
     {
         return $query->where(function ($q) use ($term) {
             $q->where('name', 'like', "%{$term}%")
-              ->orWhere('email', 'like', "%{$term}%")
-              ->orWhere('teacher_code', 'like', "%{$term}%");
+                ->orWhere('email', 'like', "%{$term}%")
+                ->orWhere('teacher_code', 'like', "%{$term}%");
         });
     }
     public function department()
     {
-        return $this->belongsTo(\App\Models\Department::class);
+        return $this->belongsTo(Department::class, 'department_id');
     }
 
     public function classRoom()

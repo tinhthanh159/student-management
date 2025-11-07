@@ -384,25 +384,6 @@
                 <i class="fas fa-layer-group"></i> Quản lớp học phần
             </a>
 
-            {{--
-          <a class="{{ request()->is('grades*') ? 'active' : '' }}" href="{{ route('grades.index') }}">
-            <i class="fas fa-chart-line"></i> Quản lý điểm
-          </a>
-          
-          <a class="{{ request()->is('attendances*') ? 'active' : '' }}" href="{{ route('attendances.index') }}">
-            <i class="fas fa-clipboard-list"></i> Quản lý điểm danh
-          </a>
-          
-          @if (auth()->check() && in_array(auth()->user()->role, ['super_admin', 'admin']))
-          <a class="{{ request()->is('users*') ? 'active' : '' }}" href="{{ route('users.index') }}">
-            <i class="fas fa-users-cog"></i> Thành viên
-          </a>
-          
-          <a class="{{ request()->is('roles*') ? 'active' : '' }}" href="{{ route('roles.index') }}">
-            <i class="fas fa-user-shield"></i> Vai trò thành viên
-          </a> 
-           @endif --}}
-
         </div>
 
         <!-- Page content -->
